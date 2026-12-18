@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import type { Transaction } from '@/lib/googleSheets';
 import {
   DndContext,
   closestCenter,
@@ -23,7 +24,7 @@ import { Plus, Loader2 } from 'lucide-react';
 interface TransactionTableProps {
   groupId: string;
   tabName: string;
-  initialData: any[];
+  initialData: Transaction[];
   onDataChange: () => void;
 }
 
@@ -31,7 +32,7 @@ export default function TransactionTable({ groupId, tabName, initialData, onData
   const [items, setItems] = useState(initialData);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingTx, setEditingTx] = useState<any>(null);
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [formData, setFormData] = useState({ date: '', description: '', received: '', paid: '', note: '' });
 
   // Update items if initialData changes
@@ -139,7 +140,7 @@ export default function TransactionTable({ groupId, tabName, initialData, onData
     setModalOpen(true);
   };
 
-  const openEditModal = (tx: any) => {
+  const openEditModal = (tx: Transaction) => {
     setEditingTx(tx);
     setFormData({
       date: tx.date || '',

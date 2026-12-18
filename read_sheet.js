@@ -1,7 +1,7 @@
-require('dotenv').config({ path: '.env.local' });
-const { google } = require('googleapis');
-
 async function readSheet() {
+  const dotenv = await import('dotenv');
+  dotenv.config({ path: '.env.local' });
+  const { google } = await import('googleapis');
   try {
     const auth = new google.auth.GoogleAuth({
       credentials: {

@@ -17,8 +17,8 @@ export async function POST(req: Request) {
     await addTransaction(groupId as keyof typeof sheetIds, tabName, data);
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    console.error('API Error:', error.message);
+  } catch (error: unknown) {
+    console.error('API Error:', error instanceof Error ? error.message : String(error));
     return NextResponse.json({ error: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล' }, { status: 500 });
   }
 }

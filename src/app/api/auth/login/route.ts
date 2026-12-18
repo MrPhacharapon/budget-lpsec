@@ -35,8 +35,8 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ success: true, user: { username: user.username, displayName: user.displayName } });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Login error:', error);
-    return NextResponse.json({ error: error?.message || 'เกิดข้อผิดพลาดในการเข้าสู่ระบบ' }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'เกิดข้อผิดพลาดในการเข้าสู่ระบบ' }, { status: 500 });
   }
 }

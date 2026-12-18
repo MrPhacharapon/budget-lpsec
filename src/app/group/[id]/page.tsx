@@ -112,7 +112,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {groupData.projects.map((project: any) => {
+        {groupData.projects.map(project => {
           const percent = project.allocated > 0 ? (project.spent / project.allocated) * 100 : 0;
           
           // Format project name to prevent tearing parentheses

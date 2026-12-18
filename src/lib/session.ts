@@ -1,11 +1,16 @@
-import { jwtVerify, SignJWT } from 'jose';
+import { jwtVerify, SignJWT, type JWTPayload } from 'jose';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
 const secretKey = process.env.SESSION_SECRET || 'super-secret-key-that-should-be-in-env';
 const key = new TextEncoder().encode(secretKey);
 
-export async function encrypt(payload: any) {
+export interface SessionPayload extends JWTPayload {
+  username: string;
+  displayName: string;
+}
+
+export async function encrypt(payload: SessionPayload) {
   return await new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
@@ -13,11 +18,14 @@ export async function encrypt(payload: any) {
     .sign(key);
 }
 
-export async function decrypt(input: string): Promise<any> {
+export async function decrypt(input: string): Promise<SessionPayload> {
   const { payload } = await jwtVerify(input, key, {
     algorithms: ['HS256'],
   });
-  return payload;
+  if (typeof payload.username !== 'string' || typeof payload.displayName !== 'string') {
+    throw new Error('Invalid session payload');
+  }
+  return { ...payload, username: payload.username, displayName: payload.displayName };
 }
 
 export async function getSession() {
@@ -26,7 +34,7 @@ export async function getSession() {
   if (!session) return null;
   try {
     return await decrypt(session);
-  } catch (error) {
+  } catch {
     return null;
   }
 }
@@ -37,13 +45,14 @@ export async function updateSession(request: NextRequest) {
 
   // Refresh the session so it doesn't expire
   const parsed = await decrypt(session);
-  parsed.expires = new Date(Date.now() + 10 * 60 * 60 * 1000);
+  const expires = new Date(Date.now() + 10 * 60 * 60 * 1000);
+  parsed.expires = expires;
   const res = NextResponse.next();
   res.cookies.set({
     name: 'session',
     value: await encrypt(parsed),
     httpOnly: true,
-    expires: parsed.expires,
+    expires,
   });
   return res;
 }

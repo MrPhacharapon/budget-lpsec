@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import type { SessionPayload } from '@/lib/session';
 import { useRouter } from 'next/navigation';
 import { fetchGroupSummaryAction, fetchProjectDetailsAction } from './actions';
 import { LogOut, LayoutDashboard, ChevronRight, ArrowLeft } from 'lucide-react';
@@ -13,12 +14,12 @@ const GROUPS = [
   { id: 'general', label: 'กลุ่มบริหารงานทั่วไป' },
 ];
 
-export default function AdminDashboard({ user }: { user: any }) {
+export default function AdminDashboard({ user }: { user: SessionPayload }) {
   const router = useRouter();
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
-  const [groupData, setGroupData] = useState<any>(null);
+  const [groupData, setGroupData] = useState<Awaited<ReturnType<typeof fetchGroupSummaryAction>> | null>(null);
   const [selectedProject, setSelectedProject] = useState<string | null>(null);
-  const [projectData, setProjectData] = useState<any>(null);
+  const [projectData, setProjectData] = useState<Awaited<ReturnType<typeof fetchProjectDetailsAction>> | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleLogout = async () => {
@@ -146,7 +147,7 @@ export default function AdminDashboard({ user }: { user: any }) {
               {GROUPS.find(g => g.id === selectedGroup)?.label}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {groupData.projects.map((p: any) => (
+              {groupData.projects.map(p => (
                 <button
                   key={p.tabName}
                   onClick={() => loadProject(p.tabName)}

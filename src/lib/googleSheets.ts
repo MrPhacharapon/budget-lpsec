@@ -22,6 +22,34 @@ export async function getGoogleSheetsClient() {
   return google.sheets({ version: 'v4', auth });
 }
 
+export interface ProjectSummary {
+  name: string;
+  tabName: string;
+  allocated: number;
+  spent: number;
+  remaining: number;
+}
+
+export interface Transaction {
+  id: number;
+  no: string;
+  date: string;
+  description: string;
+  received: number;
+  paid: number;
+  remaining: number;
+  note: string;
+}
+
+interface TransactionInput {
+  no?: string | number;
+  date?: string;
+  description?: string;
+  received?: string | number;
+  paid?: string | number;
+  note?: string;
+}
+
 export async function getGroupSummary(groupId: keyof typeof sheetIds) {
   const sheets = await getGoogleSheetsClient();
   const spreadsheetId = sheetIds[groupId];
@@ -31,15 +59,15 @@ export async function getGroupSummary(groupId: keyof typeof sheetIds) {
   }
 
   const metaData = await sheets.spreadsheets.get({ spreadsheetId });
-  const allTabs = metaData.data.sheets?.map((s: any) => s.properties?.title) || [];
+  const allTabs = metaData.data.sheets?.map(s => s.properties?.title) || [];
   const summaryTabName = allTabs.find((t: string | undefined | null) => t && t.startsWith('รวม'));
-  const tabs = allTabs.filter((t: string | undefined | null) => t && t !== 'Summary' && t !== 'Template' && t !== 'admin_user' && !t.startsWith('รวม'));
+  const tabs = allTabs.filter((t): t is string => typeof t === 'string' && t.length > 0 && t !== 'Summary' && t !== 'Template' && t !== 'admin_user' && !t.startsWith('รวม'));
   
   let totalAllocated = 0;
   let totalSpent = 0;
   let jobCount = 0;
   let projectCount = 0;
-  const projects: any[] = [];
+  const projects: ProjectSummary[] = [];
 
   if (tabs.length === 0) {
     return { groupId, totalAllocated: 0, totalSpent: 0, totalRemaining: 0, projects: [], hasDiscrepancy: false, jobCount: 0, projectCount: 0 };
@@ -172,8 +200,8 @@ export async function getGroupSummary(groupId: keyof typeof sheetIds) {
       jobCount,
       projectCount
     };
-  } catch (e: any) {
-    console.error(`Error batch fetching for ${groupId}:`, e.message);
+  } catch (e: unknown) {
+    console.error(`Error batch fetching for ${groupId}:`, e instanceof Error ? e.message : String(e));
     return {
       groupId,
       totalAllocated: 0,
@@ -248,7 +276,7 @@ export async function getProjectDetails(groupId: keyof typeof sheetIds, tabName:
   }
 
   let spent = 0;
-  const transactions: any[] = [];
+  const transactions: Transaction[] = [];
   const startIndex = headerRowIndex !== -1 ? headerRowIndex + 1 : 9;
   
   for (let r = startIndex; r < rows.length; r++) {
@@ -275,9 +303,9 @@ export async function getProjectDetails(groupId: keyof typeof sheetIds, tabName:
 
      transactions.push({
         id: r,
-        no: row[0] || '',
-        date: row[1] || '',
-        description: row[2] || '',
+        no: String(row[0] || ''),
+        date: String(row[1] || ''),
+        description: String(row[2] || ''),
         received,
         paid,
         remaining,
@@ -296,7 +324,7 @@ export async function getProjectDetails(groupId: keyof typeof sheetIds, tabName:
   };
 }
 
-export async function addTransaction(groupId: keyof typeof sheetIds, tabName: string, data: any) {
+export async function addTransaction(groupId: keyof typeof sheetIds, tabName: string, data: TransactionInput) {
   const sheets = await getGoogleSheetsClient();
   const spreadsheetId = sheetIds[groupId];
 
@@ -387,7 +415,7 @@ export async function logAdminAction(adminUser: string, action: string, group: s
   });
 }
 
-export async function updateTransaction(groupId: keyof typeof sheetIds, tabName: string, rowIndex: number, data: any) {
+export async function updateTransaction(groupId: keyof typeof sheetIds, tabName: string, rowIndex: number, data: TransactionInput) {
   const sheets = await getGoogleSheetsClient();
   const spreadsheetId = sheetIds[groupId];
   if (!spreadsheetId) throw new Error('ไม่พบ Spreadsheet ID');

@@ -71,7 +71,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                     <td colSpan={7} className="text-center p-8 text-slate-500 font-medium">ยังไม่มีรายการเบิกจ่าย</td>
                   </tr>
                 ) : (
-                  projectData.transactions.map((tx: any) => (
+                  projectData.transactions.map(tx => (
                     <tr key={tx.id} className="hover:bg-white/80 transition-all border-b border-slate-200/60">
                       <td className="p-3 text-slate-600 text-center font-medium keep-all">{tx.no}</td>
                       <td className="p-3 text-slate-600 whitespace-nowrap font-medium keep-all">{tx.date}</td>

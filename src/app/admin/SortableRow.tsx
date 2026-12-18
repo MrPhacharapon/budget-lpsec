@@ -2,9 +2,11 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Pencil, Trash2 } from 'lucide-react';
 
+import type { Transaction } from '@/lib/googleSheets';
+
 interface SortableRowProps {
-  transaction: any;
-  onEdit: (tx: any) => void;
+  transaction: Transaction;
+  onEdit: (tx: Transaction) => void;
   onDelete: (id: number) => void;
 }
 
