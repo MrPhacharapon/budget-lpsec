@@ -68,7 +68,7 @@ jobs:
                 console.log("LINTLOC", m.severity, p + ":" + m.line + ":" + m.column, rule);
               }
             }
-            NODE
+          NODE
             check TypeScript ./node_modules/.bin/tsc --noEmit
             check Build npm run build
             if grep -Eqi "next/font|failed to fetch.*font|fonts\.googleapis\.com|fonts\.gstatic\.com" /tmp/result.log; then echo "Build diagnostic: remote font dependency"; fi
