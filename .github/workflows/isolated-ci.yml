@@ -54,12 +54,21 @@ jobs:
               label="$1"; shift
               if "$@" > /tmp/result.log 2>&1; then echo "$label PASS"; else echo "$label FAIL (offline; inspect locally with synthetic configuration)"; rc=1; fi
             }
-            check Lint npm run lint
-            grep -oE "[0-9]+ problems? \([0-9]+ errors?, [0-9]+ warnings?\)" /tmp/result.log || true
-            for rule in "@typescript-eslint/no-explicit-any" "@typescript-eslint/no-unused-vars" "react-hooks/exhaustive-deps" "react-hooks/set-state-in-effect" "react/no-unescaped-entities" "@next/next/no-img-element"; do
-              count="$(grep -cF "$rule" /tmp/result.log || true)"
-              if [ "$count" -gt 0 ]; then echo "Lint rule $rule: $count matching lines"; fi
-            done
+            check Lint npm run lint -- --format json --output-file /tmp/lint-report.json
+            node <<\NODE
+            const fs = require("node:fs");
+            const path = require("node:path");
+            if (!fs.existsSync("/tmp/lint-report.json")) process.exit(0);
+            for (const f of JSON.parse(fs.readFileSync("/tmp/lint-report.json", "utf8"))) {
+              const p = path.relative("/work", f.filePath);
+              if (!/^[a-zA-Z0-9_./\[\]-]+\.(ts|tsx|js|mjs|cjs)$/.test(p) || p.startsWith("..")) continue;
+              for (const m of f.messages) {
+                const rule = m.ruleId || "parse-error";
+                if (!/^[a-zA-Z0-9_@/.-]+$/.test(rule)) continue;
+                console.log("LINTLOC", m.severity, p + ":" + m.line + ":" + m.column, rule);
+              }
+            }
+            NODE
             check TypeScript ./node_modules/.bin/tsc --noEmit
             check Build npm run build
             if grep -Eqi "next/font|failed to fetch.*font|fonts\.googleapis\.com|fonts\.gstatic\.com" /tmp/result.log; then echo "Build diagnostic: remote font dependency"; fi
