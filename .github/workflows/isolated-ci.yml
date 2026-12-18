@@ -55,7 +55,16 @@ jobs:
               if "$@" > /tmp/result.log 2>&1; then echo "$label PASS"; else echo "$label FAIL (offline; inspect locally with synthetic configuration)"; rc=1; fi
             }
             check Lint npm run lint
+            grep -oE "[0-9]+ problems? \([0-9]+ errors?, [0-9]+ warnings?\)" /tmp/result.log || true
+            for rule in "@typescript-eslint/no-explicit-any" "@typescript-eslint/no-unused-vars" "react-hooks/exhaustive-deps" "react-hooks/set-state-in-effect" "react/no-unescaped-entities" "@next/next/no-img-element"; do
+              count="$(grep -cF "$rule" /tmp/result.log || true)"
+              if [ "$count" -gt 0 ]; then echo "Lint rule $rule: $count matching lines"; fi
+            done
             check TypeScript ./node_modules/.bin/tsc --noEmit
             check Build npm run build
+            if grep -Eqi "next/font|failed to fetch.*font|fonts\.googleapis\.com|fonts\.gstatic\.com" /tmp/result.log; then echo "Build diagnostic: remote font dependency"; fi
+            if grep -Eqi "ENOTFOUND|EAI_AGAIN|ENETUNREACH|ECONNREFUSED|network error|failed to fetch" /tmp/result.log; then echo "Build diagnostic: network unavailable"; fi
+            if grep -Eqi "missing.*(environment variable|credentials)|environment variable.*(missing|required)|credentials.*(missing|required)" /tmp/result.log; then echo "Build diagnostic: environment configuration required"; fi
+            if grep -Eqi "EACCES|permission denied" /tmp/result.log; then echo "Build diagnostic: filesystem or process permissions"; fi
             exit "$rc"
           '
